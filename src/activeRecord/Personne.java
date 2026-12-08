@@ -90,12 +90,19 @@ public class Personne {
         return personnes;
     }
 
-    public static void createTable(){
-
+    public static void createTable() throws SQLException {
+        Personne.deleteTable();
+        Connection conn = DBConnection.getConnection();
+        String query="CREATE TABLE `Personne` (`id` int(11) NOT NULL,`nom` varchar(40) NOT NULL,`prenom` varchar(40) NOT NULL)";
+        PreparedStatement ps = conn.prepareStatement(query);
+        ps.execute();
     }
 
-    public static void deleteTable(){
-
+    public static void deleteTable() throws SQLException {
+        Connection conn = DBConnection.getConnection();
+        String query="DROP TABLE IF EXISTS Personne";
+        PreparedStatement ps = conn.prepareStatement(query);
+        ps.execute();
     }
 
     public String toString(){
