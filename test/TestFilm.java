@@ -1,11 +1,13 @@
 import activeRecord.Film;
 import activeRecord.Personne;
+import activeRecord.RealisateurAbsentException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
 
 class TestFilm {
 
@@ -99,6 +101,46 @@ class TestFilm {
         Assertions.assertNull(Film.findById(1), "L'ancien ID 1 ne doit plus exister");
         Assertions.assertNotNull(Film.findById(4), "Le film réinséré doit obtenir le nouvel ID auto-incrémenté (4)");
     }
+
+    @Test
+    public void testSaveRealisateurAbsent() throws SQLException {
+        boolean b=false;
+        Personne realInconnu = new Personne("Miyazaki", "Hayao");
+        Film fInvalide = new Film("Le Voyage de Chihiro", realInconnu);
+        try{
+            fInvalide.save();
+        } catch (RealisateurAbsentException e) {
+            b=true;
+        }
+        Assertions.assertTrue(b,"réalisateur n'est pas trouvé");
+    }
+
+    @Test
+    public void testUpdateRealisateurAbsent() throws SQLException {
+        Personne realInconnu = new Personne("Nolan", "Christopher");
+    }
+
+
+    @Test
+    public void testFindByRealisateur() throws SQLException {
+        ArrayList<Film> filmsShinkai = Film.findByRealisateur(p1);
+        Assertions.assertEquals(2, filmsShinkai.size(), "Shinkai doit avoir 2 films (Your Name et Suzume)");
+
+        ArrayList<Film> filmsParsons = Film.findByRealisateur(p2);
+        Assertions.assertEquals(1, filmsParsons.size(), "Parsons doit avoir 1 film (Backrooms)");
+
+        Personne pSansFilm = new Personne("Tarantino", "Quentin");
+        pSansFilm.save();
+        Assertions.assertTrue(Film.findByRealisateur(pSansFilm).isEmpty(), "Un réalisateur sans film doit retourner une liste vide");
+    }
+
+    @Test
+    public void testSuppressionRealisateurAvecFilms() {
+        Assertions.assertThrows(SQLException.class, () -> {
+            p1.delete();
+        }, "Impossible de supprimer un réalisateur tant qu'il a des films en base");
+    }
+
 
     @AfterEach
     void tearDown() throws SQLException {

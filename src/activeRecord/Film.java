@@ -1,6 +1,7 @@
 package activeRecord;
 
 import java.sql.*;
+import java.util.ArrayList;
 
 public class Film {
 
@@ -36,27 +37,13 @@ public class Film {
     }
 
     public Personne getRealisateur() throws SQLException {
-        Connection connect = DBConnection.getConnection();
-        String createString = "SELECT nom, prenom " +
-                                "FROM Personne " +
-                                "JOIN Film ON Personne.id = Film.id_real " +
-                                "WHERE id_real = ?;";
-        PreparedStatement prep;
-        prep = connect.prepareStatement(createString);
-        prep.setInt(1, this.id_real);
-        prep.execute();
-        ResultSet rs = prep.getResultSet();
-        if (!rs.next()){
-            return null;
-        }
-        Personne p = new Personne(rs.getString("nom"), rs.getString("prenom"));
-        return p;
+        return Personne.findById(this.id_real);
     }
 
     public static void createTable() throws SQLException {
-        Personne.deleteTable();
+        Film.deleteTable();
         Connection conn = DBConnection.getConnection();
-        String query= "CREATE TABLE `Film` (`id` int(11) NOT NULL, `titre` varchar(40) NOT NULL, `id_rea` int(11) DEFAULT NULL, PRIMARY KEY (`id`), KEY `id_rea` (`id_rea`)) ENGINE=InnoDB DEFAULT CHARSET=latin1;";
+        String query= "CREATE TABLE `Film` (`id` int(11) AUTO_INCREMENT, `titre` varchar(40) NOT NULL, `id_real` int(11) DEFAULT NULL, PRIMARY KEY (`id`), FOREIGN KEY (`id_real`) REFERENCES Personne(`id`)) ENGINE=InnoDB DEFAULT CHARSET=latin1;";
         PreparedStatement ps = conn.prepareStatement(query);
         ps.execute();
     }
@@ -103,11 +90,29 @@ public class Film {
         id=autoInc;
     }
 
-    public void save() throws SQLException {
+    public void save() throws SQLException, RealisateurAbsentException{
+        if (id_real==-1){
+            throw new RealisateurAbsentException("Aucun réalisateur trouvé");
+        }
         if (id == -1) {
             this.saveNew();
         }else{
             this.update();
         }
+    }
+
+    public static ArrayList<Film> findByRealisateur(Personne p) throws SQLException {
+        ArrayList<Film> films=new ArrayList<Film>();
+        Connection connect = DBConnection.getConnection();
+        String createString = "SELECT * FROM Film WHERE ID_REAL = ?;";
+        PreparedStatement prep;
+        prep = connect.prepareStatement(createString);
+        prep.setInt(1, p.getId());
+        prep.execute();
+        ResultSet rs = prep.getResultSet();
+        while(rs.next()){
+            films.add(new Film(rs.getString("titre"), rs.getInt("id"), p.getId()));
+        }
+        return films;
     }
 }
