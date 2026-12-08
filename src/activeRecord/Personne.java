@@ -15,24 +15,51 @@ public class Personne {
         this.prenom = prenom;
     }
 
-    public void save(){
-
+    public void save() throws SQLException {
+        if (id == -1) {
+            this.saveNew();
+        }else{
+            this.update();
+        }
     }
 
-    private void saveNew(){
-
+    private void saveNew() throws SQLException {
+        Connection conn=DBConnection.getConnection();
+        String query="INSERT INTO Personne (nom, prenom) VALUES (?,?);";
+        PreparedStatement prep = conn.prepareStatement(query,
+                Statement.RETURN_GENERATED_KEYS);
+        prep.setString(1, nom);
+        prep.setString(2, prenom);
+        prep.executeUpdate();
+        ResultSet rs = prep.getGeneratedKeys();
+        int autoInc = -1;
+        if (rs.next()) {
+            autoInc = rs.getInt(1);
+        }
+        id=autoInc;
     }
 
     public int getId(){
         return id;
     }
 
-    public void delete(){
-
+    public void delete() throws SQLException {
+        Connection conn=DBConnection.getConnection();
+        String query="delete from Personne where id=?";
+        PreparedStatement ps=conn.prepareStatement(query);
+        ps.setInt(1,id);
+        ps.executeUpdate();
+        id=-1;
     }
 
-    private void update(){
-
+    private void update() throws SQLException {
+        Connection conn=DBConnection.getConnection();
+        String SQLprep = "update Personne set nom=?, prenom=? where id=?;";
+        PreparedStatement prep1 = conn.prepareStatement(SQLprep);
+        prep1.setString(1, nom);
+        prep1.setString(2, prenom);
+        prep1.setInt(3, id);
+        prep1.execute();
     }
 
     public static Personne findById(int id) throws SQLException {
@@ -43,7 +70,7 @@ public class Personne {
         prep.setInt(1, id);
         prep.execute();
         ResultSet rs = prep.getResultSet();
-        if (rs==null){
+        if (!rs.next()){
             return null;
         }
         Personne p=new Personne(rs.getString("nom"), rs.getString("prenom"));
@@ -93,7 +120,7 @@ public class Personne {
     public static void createTable() throws SQLException {
         Personne.deleteTable();
         Connection conn = DBConnection.getConnection();
-        String query="CREATE TABLE `Personne` (`id` int(11) NOT NULL,`nom` varchar(40) NOT NULL,`prenom` varchar(40) NOT NULL)";
+        String query="CREATE TABLE `Personne` (id INTEGER AUTO_INCREMENT,nom varchar(40) NOT NULL,prenom varchar(40) NOT NULL, PRIMARY KEY (ID))";
         PreparedStatement ps = conn.prepareStatement(query);
         ps.execute();
     }
